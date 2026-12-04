@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demo Kriptografi</title>
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#0b2545;--mut:#4a5a6a;--acc:#0e8f86;--btn:#fff;--bd:#cfd8e2;--ok:#127a4b;--okbg:#dff3e8;--bad:#b3261e;--badbg:#fbe4e2;--monobg:#e4eaf1;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1626;--card:#13233b;--ink:#e8eef6;--mut:#9fb0c3;--acc:#3fd0c4;--btn:#0b1626;--bd:#274060;--ok:#6ee2a6;--okbg:#10382a;--bad:#ff8a80;--badbg:#401a1a;--monobg:#0b1626;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1626;--card:#13233b;--ink:#e8eef6;--mut:#9fb0c3;--acc:#3fd0c4;--btn:#0b1626;--bd:#274060;--ok:#6ee2a6;--okbg:#10382a;--bad:#ff8a80;--badbg:#401a1a;--monobg:#0b1626;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font:700 30px/1.15 Georgia,"Times New Roman",serif;margin:8px 0 6px}
+h2{font:700 21px/1.25 Georgia,"Times New Roman",serif;margin:0 0 6px}
+p{margin:0 0 12px}
+.sub{color:var(--mut);margin-bottom:18px}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--bd)}
+.tabs button{background:none;border:0;padding:10px 14px;font:inherit;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--acc);font-weight:600}
+section{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:18px;margin-top:16px}
+section[hidden]{display:none}
+label{display:block;font-weight:600;margin:14px 0 4px}
+input[type=text],textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.btn{font:inherit;font-weight:600;padding:9px 14px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:var(--btn);cursor:pointer}
+.btn.alt{background:none;color:var(--ink);border-color:var(--bd)}
+.out{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--monobg);border:1px solid var(--bd);border-radius:6px;padding:9px 10px;word-break:break-all;white-space:pre-wrap;min-height:2.4em}
+.wheel{font:15px/1.8 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;overflow-x:auto;white-space:pre;background:var(--monobg);border:1px solid var(--bd);border-radius:6px;padding:8px 10px}
+.msg{margin-top:12px;padding:9px 12px;border-radius:6px;font-weight:600}
+.msg:empty{display:none}
+.msg.ok{background:var(--okbg);color:var(--ok)}
+.msg.bad{background:var(--badbg);color:var(--bad)}
+.note{color:var(--mut);font-size:14px;margin:12px 0 0}
+footer{margin-top:22px;color:var(--mut);font-size:13px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Demo kriptografi</h1>
+<p class="sub">Coba enkripsi, hash, dan tanda tangan digital langsung di peramban. Materi MIK 23305 Keamanan dan Perlindungan Data Kesehatan.</p>
+
+<div class="tabs" role="tablist">
+<button role="tab" data-tab="1">Sandi Caesar</button>
+<button role="tab" data-tab="2">Enkripsi AES</button>
+<button role="tab" data-tab="3">Hash SHA</button>
+<button role="tab" data-tab="4">Tanda tangan digital</button>
+</div>
+
+<section id="p1">
+<h2>Sandi Caesar</h2>
+<p>Setiap huruf digeser beberapa posisi. Mudah dipahami, tetapi hanya ada 25 kemungkinan kunci.</p>
+<label for="c_in">Teks asli</label>
+<input type="text" id="c_in" value="Rekam Medis Pasien">
+<label for="c_k">Geser <span id="c_kv">3</span> huruf</label>
+<input type="range" id="c_k" min="1" max="25" value="3">
+<div class="wheel" id="c_wheel"></div>
+<label>Hasil enkripsi</label>
+<div class="out" id="c_out"></div>
+<div class="row"><button class="btn alt" id="c_bf">Coba semua kunci (brute force)</button></div>
+<div class="out" id="c_bfo" hidden></div>
+</section>
+
+<section id="p2" hidden>
+<h2>Enkripsi AES-256-GCM</h2>
+<p>Kunci dibuat acak di peramban kamu. Enkripsi, lalu ubah satu byte ciphertext dan coba dekripsi.</p>
+<label for="a_in">Teks asli</label>
+<textarea id="a_in">Pasien: Budi S.; Diagnosis: Hipertensi</textarea>
+<div class="row">
+<button class="btn" id="a_enc">Enkripsi</button>
+<button class="btn" id="a_dec">Dekripsi</button>
+<button class="btn alt" id="a_bad">Ubah 1 byte ciphertext</button>
+<button class="btn alt" id="a_new">Buat kunci baru</button>
+</div>
+<label>Kunci (256 bit, hex)</label><div class="out" id="a_key"></div>
+<label>IV (12 byte, hex)</label><div class="out" id="a_iv"></div>
+<label>Ciphertext + tag (hex)</label><div class="out" id="a_ct"></div>
+<div class="msg" id="a_msg"></div>
+<p class="note">Kunci ditampilkan hanya untuk belajar. Pada sistem nyata, kunci tidak boleh terlihat atau disimpan bersama datanya.</p>
+</section>
+
+<section id="p3" hidden>
+<h2>Fungsi hash</h2>
+<p>Ubah satu karakter dan lihat hash berubah total (efek longsor).</p>
+<label for="h_a">Teks A</label><input type="text" id="h_a" value="RM-000123">
+<label for="h_b">Teks B</label><input type="text" id="h_b" value="RM-000124">
+<label>SHA-256 teks A</label><div class="out" id="h_a256"></div>
+<label>SHA-256 teks B</label><div class="out" id="h_b256"></div>
+<div class="msg ok" id="h_msg"></div>
+<label>SHA-512 teks A</label><div class="out" id="h_a512"></div>
+<label>SHA-1 teks A (tidak disarankan lagi)</label><div class="out" id="h_a1"></div>
+</section>
+
+<section id="p4" hidden>
+<h2>Tanda tangan digital (RSA-2048 + SHA-256)</h2>
+<p>Penanda tangan memakai kunci privat. Siapa pun dapat memeriksa dengan kunci publik.</p>
+<label for="s_doc">Dokumen dari penanda tangan</label>
+<textarea id="s_doc">Surat Keterangan Sehat No. 001</textarea>
+<div class="row"><button class="btn" id="s_sign">Buat kunci dan tanda tangani</button></div>
+<label>Tanda tangan (hex, dipotong)</label><div class="out" id="s_sig"></div>
+<label for="s_rcv">Dokumen yang diterima (coba ubah satu karakter)</label>
+<textarea id="s_rcv"></textarea>
+<div class="row"><button class="btn" id="s_ver">Verifikasi</button></div>
+<div class="msg" id="s_msg"></div>
+</section>
+
+<footer>
+<p>Semua proses berjalan di peramban kamu dan tidak ada data yang dikirim ke server.</p>
+<p>Singkatan: AES, Advanced Encryption Standard; GCM, Galois/Counter Mode; IV, Initialization Vector; SHA, Secure Hash Algorithm; RSA, Rivest–Shamir–Adleman; MIK, Manajemen Informasi Kesehatan; RM, Rekam Medis.</p>
+</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), enc=new TextEncoder();
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const msg=(id,t,c)=>{const e=$(id);e.textContent=t;e.className='msg '+(c||'')};
+const noCrypto='Peramban ini tidak mendukung Web Crypto. Buka halaman lewat https.';
+
+// tab
+const tabs=[...document.querySelectorAll('[data-tab]')];
+function show(n){tabs.forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===n)));
+ document.querySelectorAll('section').forEach(s=>s.hidden=s.id!=='p'+n);}
+tabs.forEach(b=>b.addEventListener('click',()=>show(b.dataset.tab)));show('1');
+
+// 1 Caesar
+const AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const cz=(t,k)=>t.replace(/[a-z]/gi,c=>{const b=c<'a'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+k+26)%26+b)});
+function caesar(){const k=+$('c_k').value;$('c_kv').textContent=k;
+ $('c_wheel').textContent='Asli  '+AZ+'\nSandi '+cz(AZ,k);
+ $('c_out').textContent=cz($('c_in').value,k);$('c_bfo').hidden=true;}
+$('c_in').addEventListener('input',caesar);$('c_k').addEventListener('input',caesar);
+$('c_bf').addEventListener('click',()=>{const o=$('c_out').textContent,k=+$('c_k').value;let r='';
+ for(let i=1;i<=25;i++)r+='Geser '+String(i).padStart(2,' ')+': '+cz(o,-i)+(i===k?'   <- kunci benar':'')+'\n';
+ $('c_bfo').textContent=r.trim();$('c_bfo').hidden=false;});
+caesar();
+
+// 2 AES-GCM
+let K,IV,CT;
+async function newKey(){K=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+ $('a_key').textContent=hex(await crypto.subtle.exportKey('raw',K));}
+$('a_enc').addEventListener('click',async()=>{try{
+ if(!K)await newKey();
+ IV=crypto.getRandomValues(new Uint8Array(12));
+ CT=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:IV},K,enc.encode($('a_in').value)));
+ $('a_iv').textContent=hex(IV);$('a_ct').textContent=hex(CT);
+ msg('a_msg','Terenkripsi. Ciphertext berisi data terenkripsi ditambah 16 byte tag autentikasi.','ok');
+}catch(e){msg('a_msg',noCrypto,'bad')}});
+$('a_dec').addEventListener('click',async()=>{
+ if(!CT)return msg('a_msg','Enkripsi dulu sebelum mendekripsi.','bad');
+ try{const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:IV},K,CT);
+  msg('a_msg','Berhasil dibuka: '+new TextDecoder().decode(p),'ok');
+ }catch(e){msg('a_msg','Gagal: kunci salah atau ciphertext sudah diubah (tag GCM tidak cocok).','bad')}});
+$('a_bad').addEventListener('click',()=>{
+ if(!CT)return msg('a_msg','Enkripsi dulu sebelum mengubah ciphertext.','bad');
+ CT[0]^=1;$('a_ct').textContent=hex(CT);msg('a_msg','Satu bit ciphertext diubah. Coba dekripsi sekarang.','');});
+$('a_new').addEventListener('click',async()=>{try{await newKey();
+ msg('a_msg','Kunci baru dibuat. Ciphertext lama tidak dapat dibuka dengan kunci ini.','')}catch(e){msg('a_msg',noCrypto,'bad')}});
+
+// 3 Hash
+const dg=async(alg,t)=>new Uint8Array(await crypto.subtle.digest(alg,enc.encode(t)));
+const pc=n=>{let c=0;while(n){c+=n&1;n>>=1}return c};
+async function hrun(){try{
+ const a=$('h_a').value,b=$('h_b').value;
+ const [x,y,z,w]=await Promise.all([dg('SHA-256',a),dg('SHA-256',b),dg('SHA-512',a),dg('SHA-1',a)]);
+ $('h_a256').textContent=hex(x);$('h_b256').textContent=hex(y);$('h_a512').textContent=hex(z);$('h_a1').textContent=hex(w);
+ let d=0;for(let i=0;i<x.length;i++)d+=pc(x[i]^y[i]);
+ $('h_msg').textContent=a===b?'Teks A dan B sama, jadi hash sama (deterministik).':d+' dari 256 bit berbeda ('+(d/2.56).toFixed(1)+'%).';
+}catch(e){msg('h_msg',noCrypto,'bad')}}
+$('h_a').addEventListener('input',hrun);$('h_b').addEventListener('input',hrun);hrun();
+
+// 4 Tanda tangan
+let KP,SG;const alg='RSASSA-PKCS1-v1_5';
+$('s_sign').addEventListener('click',async()=>{try{
+ if(!KP){msg('s_msg','Membuat pasangan kunci RSA-2048...','');
+  KP=await crypto.subtle.generateKey({name:alg,modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['sign','verify']);}
+ const d=$('s_doc').value;
+ SG=new Uint8Array(await crypto.subtle.sign(alg,KP.privateKey,enc.encode(d)));
+ $('s_sig').textContent=hex(SG).slice(0,64)+'... ('+SG.length+' byte)';
+ $('s_rcv').value=d;msg('s_msg','Dokumen sudah ditandatangani. Ubah dokumen yang diterima lalu verifikasi.','ok');
+}catch(e){msg('s_msg',noCrypto,'bad')}});
+$('s_ver').addEventListener('click',async()=>{
+ if(!SG)return msg('s_msg','Tandatangani dokumen dulu.','bad');
+ try{const ok=await crypto.subtle.verify(alg,KP.publicKey,SG,enc.encode($('s_rcv').value));
+  msg('s_msg',ok?'VALID: dokumen utuh dan ditandatangani pemilik kunci privat.':'TIDAK VALID: dokumen berubah setelah ditandatangani.',ok?'ok':'bad');
+ }catch(e){msg('s_msg',noCrypto,'bad')}});
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Demo Kriptografi</title>
+<meta name="claude:search" content="Demo interaktif kriptografi untuk mahasiswa: sandi Caesar, enkripsi AES-256-GCM, hash SHA, dan tanda tangan digital RSA. Setiap tab punya simulasi langkah demi langkah dengan nilai nyata. Tampilan bersih dengan tab.">
 <style>
 :root{--bg:#eef2f6;--card:#fff;--ink:#0b2545;--mut:#4a5a6a;--acc:#0e8f86;--btn:#fff;--bd:#cfd8e2;--ok:#127a4b;--okbg:#dff3e8;--bad:#b3261e;--badbg:#fbe4e2;--monobg:#e4eaf1;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1626;--card:#13233b;--ink:#e8eef6;--mut:#9fb0c3;--acc:#3fd0c4;--btn:#0b1626;--bd:#274060;--ok:#6ee2a6;--okbg:#10382a;--bad:#ff8a80;--badbg:#401a1a;--monobg:#0b1626;color-scheme:dark}}
@@ -38,6 +39,21 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .note{color:var(--mut);font-size:14px;margin:12px 0 0}
 footer{margin-top:22px;color:var(--mut);font-size:13px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sim{margin-top:22px;border-top:2px dashed var(--bd);padding-top:14px}
+.sim h3{font:700 18px/1.3 Georgia,serif;margin:0 0 4px}
+.sim h4{font:700 16px/1.3 system-ui,sans-serif;margin:10px 0 4px}
+.stn{color:var(--mut);font-size:14px;margin-top:12px}
+.bar{height:6px;background:var(--bd);border-radius:3px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:var(--acc)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.bar i{transition:width .5s}
+.fx{animation:fx .45s ease}@keyframes fx{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ab{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0;font:12px ui-monospace,Menlo,Consolas,monospace}
+.ab span{min-width:1.7em;text-align:center;padding:3px 4px;border:1px solid var(--bd);border-radius:4px;background:var(--monobg);transition:background .2s,color .2s,transform .2s}
+.ab .on{background:var(--acc);color:var(--btn);transform:scale(1.25)}
+.ab .g{background:var(--okbg);color:var(--ok)}
+.ab .r{background:var(--badbg);color:var(--bad)}
+@media (prefers-reduced-motion:reduce){.fx,.bar i,.ab span{animation:none;transition:none}}
 </style>
 </head>
 <body>
@@ -64,6 +80,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div class="out" id="c_out"></div>
 <div class="row"><button class="btn alt" id="c_bf">Coba semua kunci (brute force)</button></div>
 <div class="out" id="c_bfo" hidden></div>
+<div class="sim" id="sim1"></div>
 </section>
 
 <section id="p2" hidden>
@@ -82,6 +99,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <label>Ciphertext + tag (hex)</label><div class="out" id="a_ct"></div>
 <div class="msg" id="a_msg"></div>
 <p class="note">Kunci ditampilkan hanya untuk belajar. Pada sistem nyata, kunci tidak boleh terlihat atau disimpan bersama datanya.</p>
+<div class="sim" id="sim2"></div>
 </section>
 
 <section id="p3" hidden>
@@ -94,6 +112,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div class="msg ok" id="h_msg"></div>
 <label>SHA-512 teks A</label><div class="out" id="h_a512"></div>
 <label>SHA-1 teks A (tidak disarankan lagi)</label><div class="out" id="h_a1"></div>
+<div class="sim" id="sim3"></div>
 </section>
 
 <section id="p4" hidden>
@@ -107,6 +126,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <textarea id="s_rcv"></textarea>
 <div class="row"><button class="btn" id="s_ver">Verifikasi</button></div>
 <div class="msg" id="s_msg"></div>
+<div class="sim" id="sim4"></div>
 </section>
 
 <footer>
@@ -187,6 +207,80 @@ $('s_ver').addEventListener('click',async()=>{
  try{const ok=await crypto.subtle.verify(alg,KP.publicKey,SG,enc.encode($('s_rcv').value));
   msg('s_msg',ok?'VALID: dokumen utuh dan ditandatangani pemilik kunci privat.':'TIDAK VALID: dokumen berubah setelah ditandatangani.',ok?'ok':'bad');
  }catch(e){msg('s_msg',noCrypto,'bad')}});
+// Simulasi langkah demi langkah
+const RM=matchMedia('(prefers-reduced-motion:reduce)');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const mk=(out,cls,items)=>{const d=document.createElement('div');d.className='ab '+cls;items.forEach(t=>{const s=document.createElement('span');s.textContent=t;d.appendChild(s)});out.before(d);return [...d.children]};
+async function scr(el,final,ms=1100){const H='0123456789abcdef',t0=Date.now();while(el.isConnected){const p=(Date.now()-t0)/ms;if(p>=1)break;el.textContent=[...final].map((c,i)=>i<p*final.length?c:H[Math.random()*16|0]).join('');await wait(40)}el.textContent=final}
+function sim(id,build){
+ const box=$(id);
+ box.innerHTML='<h3>Simulasi langkah demi langkah</h3><p class="note" style="margin:0">Tekan Mulai, lalu maju satu langkah setiap kali. Nilai yang tampil dihitung dari isian di atas.</p><div class="row"><button class="btn" type="button">Mulai simulasi</button><button class="btn alt" type="button" disabled>◀ Sebelumnya</button><button class="btn alt" type="button" disabled>Berikutnya ▶</button><button class="btn alt" type="button" disabled>⏵ Putar otomatis</button></div><div class="st" aria-live="polite"></div>';
+ let S=[],i=0;const st=box.querySelector('.st'),[go,pv,nx,ap]=box.querySelectorAll('button');let tm=null;const stop=()=>{clearInterval(tm);tm=null;ap.textContent='⏵ Putar otomatis'};
+ const draw=()=>{const s=S[i];
+  st.innerHTML='<div class="stn"></div><div class="bar"><i></i></div><h4></h4><p></p><div class="out"></div>';
+  st.querySelector('.stn').textContent='Langkah '+(i+1)+' dari '+S.length;
+  st.querySelector('i').style.width=((i+1)/S.length*100)+'%';
+  st.querySelector('h4').textContent=s.t;st.querySelector('p').textContent=s.d;st.querySelector('.out').textContent=s.v;st.classList.remove('fx');void st.offsetWidth;st.classList.add('fx');if(s.an&&!RM.matches)s.an(st.querySelector('.out'));
+  pv.disabled=i===0;nx.disabled=i===S.length-1;ap.disabled=false;if(i===S.length-1)stop();};
+ go.addEventListener('click',async()=>{try{S=await build();i=0;stop();go.textContent='Ulangi dari awal';draw()}catch(e){st.textContent=noCrypto}});
+ pv.addEventListener('click',()=>{stop();i--;draw()});nx.addEventListener('click',()=>{stop();i++;draw()});ap.addEventListener('click',()=>{if(tm)return stop();if(i===S.length-1){i=0;draw()}ap.textContent='⏸ Jeda';tm=setInterval(()=>{if(i<S.length-1){i++;draw()}else stop()},2600)});
+}
+const fmt=h=>h.match(/.{1,8}/g).reduce((s,g,i)=>s+g+((i+1)%8?' ':'\n'),'').trim();
+
+sim('sim1',()=>{
+ const t=$('c_in').value,k=+$('c_k').value;let r='';
+ const S=[{t:'Siapkan teks dan kunci',d:'Kunci k = '+k+'. Setiap huruf diberi nomor: A=0, B=1, ..., Z=25. Spasi, angka, dan tanda baca tidak diubah.',v:'Teks asli: '+t+'\nKunci (geser): '+k}];
+ for(const c of t){
+  if(/[a-z]/i.test(c)){const b=c<'a'?65:97,p=c.charCodeAt(0)-b,s=p+k,m=s%26,o=String.fromCharCode(m+b);r+=o;
+   S.push({t:'Geser huruf '+c,d:'Huruf diubah menjadi nomor, ditambah kunci, lalu diambil sisa bagi 26 (mod 26) supaya setelah Z kembali ke A.',v:c+' → nomor '+p+'\n'+p+' + '+k+' = '+s+'\n'+s+' mod 26 = '+m+'\nnomor '+m+' → '+o+'\n\nHasil sementara: '+r,an:async el=>{const L=mk(el,'',[...AZ]);let q=p;L[q].classList.add('on');await wait(500);for(let j=0;j<k&&el.isConnected;j++){L[q].classList.remove('on');q=(q+1)%26;L[q].classList.add('on');await wait(Math.min(180,1500/k))}}});
+  }else{r+=c;S.push({t:'Lewati karakter “'+(c===' '?'spasi':c)+'”',d:'Bukan huruf, jadi disalin apa adanya.',v:'Hasil sementara: '+r});}
+ }
+ S.push({t:'Selesai: ciphertext terbentuk',d:'Untuk mendekripsi, penerima menggeser mundur sebanyak '+k+' huruf. Penyerang cukup mencoba 25 kunci, karena itu sandi Caesar tidak aman.',v:'Plaintext : '+t+'\nCiphertext: '+r});
+ return S;});
+
+sim('sim2',async()=>{
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+ const kh=hex(await crypto.subtle.exportKey('raw',key)),iv=crypto.getRandomValues(new Uint8Array(12)),pt=enc.encode($('a_in').value);
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,pt));
+ const body=ct.slice(0,ct.length-16),tag=ct.slice(ct.length-16),bad=ct.slice();bad[0]^=1;
+ let r2;try{await crypto.subtle.decrypt({name:'AES-GCM',iv},key,bad);r2='Terbuka (tidak seharusnya terjadi)'}catch(e){r2='DITOLAK. Tag tidak cocok, jadi tidak ada data yang dikeluarkan.'}
+ const back=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct));
+ const nb=Math.ceil(pt.length/16);
+ return [
+ {t:'Buat kunci rahasia 256 bit',d:'AES adalah enkripsi simetris: kunci yang sama dipakai untuk mengunci dan membuka. Kunci dibuat acak oleh peramban.',v:fmt(kh)},
+ {t:'Buat IV (nonce) acak 12 byte',d:'IV membuat teks yang sama menghasilkan ciphertext berbeda setiap kali. IV tidak rahasia, tetapi tidak boleh dipakai ulang dengan kunci yang sama.',v:hex(iv)},
+ {t:'Ubah teks menjadi byte',d:'Komputer mengenkripsi byte, bukan huruf. Teks Anda menjadi '+pt.length+' byte, yang dibagi menjadi '+nb+' blok (maksimal 16 byte per blok).',v:fmt(hex(pt))},
+ {t:'Enkripsi dengan mode counter',d:'Untuk tiap blok, AES-256 (14 putaran) mengenkripsi “IV + nomor counter” (IV‖00000002, IV‖00000003, dst.) menjadi aliran kunci. Aliran kunci ini di-XOR dengan byte teks asli.',v:'plaintext  XOR  aliran kunci  =  ciphertext\n\nCiphertext ('+body.length+' byte):\n'+fmt(hex(body)),an:async el=>{const n=Math.min(8,pt.length),f=a=>[...a.slice(0,n)].map(b=>hex([b]));const A=mk(el,'',['teks',...f(pt)]),B=mk(el,'',['kunci',...f(pt.map((b,i)=>b^body[i]))]),C=mk(el,'',['hasil',...f(body).map(()=>'··')]);for(let j=0;j<n&&el.isConnected;j++){A[j+1].classList.add('on');B[j+1].classList.add('on');await wait(350);C[j+1].textContent=hex([body[j]]);C[j+1].classList.add('g');A[j+1].classList.remove('on');B[j+1].classList.remove('on')}}},
+ {t:'Hitung tag autentikasi 16 byte',d:'GCM menghitung tag (GHASH) dari ciphertext dan kunci. Tag berfungsi sebagai segel: bila data diubah sedikit saja, tag tidak lagi cocok.',v:'Tag: '+hex(tag)},
+ {t:'Paket yang disimpan atau dikirim',d:'Yang dikirim adalah IV, ciphertext, dan tag. Kunci dikirim lewat jalur terpisah dan aman.',v:'IV         : '+hex(iv)+'\nCiphertext : '+hex(body).slice(0,48)+(body.length>24?'...':'')+'\nTag        : '+hex(tag)},
+ {t:'Dekripsi: periksa tag dulu',d:'Penerima menghitung ulang tag dengan kunci dan IV yang sama. Bila cocok, ciphertext di-XOR lagi dengan aliran kunci yang sama untuk mengembalikan teks asli.',v:'Tag cocok → teks terbuka:\n'+back},
+ {t:'Uji: satu bit ciphertext diubah',d:'Satu bit pada byte pertama ciphertext dibalik, lalu didekripsi. Inilah alasan GCM dipakai: kerahasiaan sekaligus keutuhan data.',v:'Byte pertama: '+hex(ct.slice(0,1))+' → '+hex(bad.slice(0,1))+'\nHasil dekripsi: '+r2}];});
+
+sim('sim3',async()=>{
+ const a=$('h_a').value,b=$('h_b').value,m=enc.encode(a),L=m.length,n=Math.ceil((L+9)/64),pad=new Uint8Array(n*64);
+ pad.set(m);pad[L]=0x80;new DataView(pad.buffer).setUint32(n*64-4,L*8);
+ const x=await dg('SHA-256',a),y=await dg('SHA-256',b);let d=0;for(let i=0;i<x.length;i++)d+=pc(x[i]^y[i]);
+ return [
+ {t:'Siapkan dua masukan',d:'Fungsi hash mengubah data berukuran berapa pun menjadi sidik jari tetap sepanjang 256 bit (SHA-256).',v:'Teks A: '+a+'\nTeks B: '+b},
+ {t:'Ubah teks A menjadi byte',d:'Setiap karakter menjadi satu byte (kode ASCII/UTF-8). Teks A berisi '+L+' byte.',v:fmt(hex(m))},
+ {t:'Padding: lengkapi menjadi kelipatan 512 bit',d:'Ditambahkan bit 1 (byte 80), nol-nol, lalu panjang pesan dalam bit ('+L*8+') di 8 byte terakhir. Hasilnya '+n+' blok × 64 byte.',v:fmt(hex(pad))},
+ {t:'Siapkan nilai awal (H0–H7)',d:'SHA-256 mulai dari 8 angka tetap yang diambil dari akar kuadrat bilangan prima pertama. Setiap blok akan mengubah angka-angka ini.',v:'6a09e667 bb67ae85 3c6ef372 a54ff53a\n510e527f 9b05688c 1f83d9ab 5be0cd19'},
+ {t:'Proses tiap blok: 64 putaran',d:'Setiap blok dicampur dengan operasi geser bit, rotasi, XOR, dan penjumlahan selama 64 putaran, lalu hasilnya ditambahkan ke H0–H7. Proses ini satu arah: hasil tidak bisa dibalik menjadi pesan.',v:n+' blok × 64 putaran = '+n*64+' putaran total',an:async el=>{const t0=n*64,[c]=mk(el,'',['Putaran 0/'+t0]);c.style.flex='1';for(let j=1;j<=t0&&el.isConnected;j+=Math.ceil(t0/32)){c.textContent='Putaran '+Math.min(j,t0)+'/'+t0;await wait(45)}c.textContent='Putaran '+t0+'/'+t0;c.classList.add('g')}},
+ {t:'Gabungkan menjadi hash teks A',d:'Delapan angka akhir (8 × 32 bit) digabung menjadi hash 256 bit atau 64 karakter hex.',v:hex(x),an:el=>scr(el,hex(x))},
+ {t:'Bandingkan dengan hash teks B',d:'Perubahan kecil pada masukan membuat sekitar separuh bit hasil berubah (efek longsor). Karena itu hash dapat mendeteksi perubahan data sekecil apa pun.',v:'A: '+hex(x)+'\nB: '+hex(y)+'\n\n'+(a===b?'Teks sama, hash sama.':d+' dari 256 bit berbeda ('+(d/2.56).toFixed(1)+'%).'),an:async el=>{const ha=hex(x),hb=hex(y),C=mk(el,'',[...hb]);for(let j=0;j<64&&el.isConnected;j++){C[j].classList.add(ha[j]===hb[j]?'g':'r');await wait(40)}}}];});
+
+sim('sim4',async()=>{
+ if(!KP)KP=await crypto.subtle.generateKey({name:alg,modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['sign','verify']);
+ const doc=$('s_doc').value,rcv=$('s_rcv').value||doc,sg=new Uint8Array(await crypto.subtle.sign(alg,KP.privateKey,enc.encode(doc)));
+ const h1=hex(await dg('SHA-256',doc)),h2=hex(await dg('SHA-256',rcv)),ok=await crypto.subtle.verify(alg,KP.publicKey,sg,enc.encode(rcv));
+ return [
+ {t:'Pasangan kunci dibuat',d:'Penanda tangan punya kunci privat (rahasia, tidak pernah dibagikan) dan kunci publik (boleh dibagikan ke siapa saja).',v:'RSA 2048 bit: kunci privat tersimpan di peramban, kunci publik dibagikan.'},
+ {t:'Penanda tangan menghitung hash dokumen',d:'Dokumen diringkas dengan SHA-256 sehingga yang ditandatangani cukup sidik jarinya.',v:'Dokumen: '+doc+'\nHash   : '+h1},
+ {t:'Hash “dikunci” dengan kunci privat',d:'Hash dienkripsi dengan kunci privat RSA. Hanya pemilik kunci privat yang dapat membuat hasil ini, dan itulah tanda tangan digital.',v:hex(sg).slice(0,64)+'... ('+sg.length+' byte)',an:el=>scr(el,hex(sg).slice(0,64)+'... ('+sg.length+' byte)')},
+ {t:'Kirim dokumen + tanda tangan',d:'Penerima mendapat dokumen dan tanda tangannya. Kunci publik penanda tangan juga tersedia bagi penerima.',v:'Dokumen yang diterima: '+rcv+(rcv===doc?'\n(sama dengan aslinya; ubah kolom “Dokumen yang diterima” di atas untuk mencoba pemalsuan)':'\n(sudah berbeda dari aslinya)')},
+ {t:'Penerima menghitung hash dokumen yang diterima',d:'Penerima membuat hash dari dokumen yang sampai kepadanya, tanpa mempercayai pengirim.',v:'Hash diterima: '+h2},
+ {t:'Buka tanda tangan dengan kunci publik',d:'Kunci publik membuka tanda tangan untuk mendapat hash asli dari penanda tangan, lalu dibandingkan dengan hash dokumen yang diterima.',v:'Hash dari tanda tangan : '+h1+'\nHash dokumen diterima  : '+h2+'\n\n'+(h1===h2?'Sama':'BERBEDA'),an:async el=>{const C=mk(el,'',[...h2]);for(let j=0;j<64&&el.isConnected;j++){C[j].classList.add(h1[j]===h2[j]?'g':'r');await wait(40)}}},
+ {t:'Kesimpulan verifikasi',d:ok?'Hash cocok, maka dokumen utuh dan benar berasal dari pemilik kunci privat.':'Hash tidak cocok, maka dokumen berubah setelah ditandatangani atau tanda tangannya bukan dari pemilik kunci.',v:ok?'VALID':'TIDAK VALID'}];});
 </script>
 </body>
 </html>

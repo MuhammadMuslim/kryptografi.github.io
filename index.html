@@ -66,6 +66,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <button role="tab" data-tab="2">Enkripsi AES</button>
 <button role="tab" data-tab="3">Hash SHA</button>
 <button role="tab" data-tab="4">Tanda tangan digital</button>
+<button role="tab" data-tab="5">Simulasi serangan</button>
 </div>
 
 <section id="p1">
@@ -129,6 +130,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div class="sim" id="sim4"></div>
 </section>
 
+<section id="p5" hidden>
+<h2>Simulasi serangan</h2>
+<p>Lihat bagaimana penyerang mencoba menembus tiap metode: mana yang berhasil, mana yang gagal, dan mengapa. Semua serangan berjalan di peramban kamu dan hanya mengenai data demo ini.</p>
+<div class="sim"><h3>1. Sandi Caesar: brute force + analisis frekuensi</h3><p>Penyerang hanya memegang ciphertext. Ia mencoba 25 kunci dan memilih hasil yang paling mirip bahasa Indonesia (huruf A, N, I, E paling sering muncul).</p><div class="row"><button class="btn" id="x1" type="button">Mulai serangan</button></div><div class="out" id="x1o"></div><div class="msg" id="x1m"></div></div>
+<div class="sim"><h3>2. AES-GCM: tebak kunci dan ubah ciphertext</h3><p>Kunci sengaja dibuat lemah (12 bit) agar bisa ditembus di depan mata, lalu dihitung berapa lama bila kuncinya 256 bit. Setelah itu penyerang mengubah ciphertext.</p><div class="row"><button class="btn" id="x2" type="button">Mulai serangan</button></div><div class="bar"><i id="x2b" style="width:0"></i></div><div class="out" id="x2o"></div><div class="msg" id="x2m"></div></div>
+<div class="sim"><h3>3. Hash: menebak isi hash</h3><p>Basis data bocor dan hanya menyimpan hash nomor rekam medis berpola RM-0000 sampai RM-9999. Hash tidak bisa dibalik, tetapi bisa ditebak satu per satu.</p><div class="row"><button class="btn" id="x3" type="button">Mulai serangan</button></div><div class="bar"><i id="x3b" style="width:0"></i></div><div class="out" id="x3o"></div><div class="msg" id="x3m"></div></div>
+<div class="sim"><h3>4. Hash: mencari tabrakan (collision)</h3><p>Penyerang mencari dua dokumen berbeda yang hash-nya sama. Di sini hash dipotong hanya 24 bit supaya bisa dilihat hasilnya.</p><div class="row"><button class="btn" id="x4" type="button">Mulai serangan</button></div><div class="bar"><i id="x4b" style="width:0"></i></div><div class="out" id="x4o"></div><div class="msg" id="x4m"></div></div>
+<div class="sim"><h3>5. Tanda tangan digital: upaya pemalsuan</h3><p>Penyerang mengubah dosis pada resep dan mencoba membuat verifikasi tetap lolos dengan tiga cara.</p><div class="row"><button class="btn" id="x5" type="button">Mulai serangan</button></div><div class="out" id="x5o"></div><div class="msg" id="x5m"></div></div>
+</section>
 <footer>
 <p>Semua proses berjalan di peramban kamu dan tidak ada data yang dikirim ke server.</p>
 <p>Singkatan: AES, Advanced Encryption Standard; GCM, Galois/Counter Mode; IV, Initialization Vector; SHA, Secure Hash Algorithm; RSA, Rivest–Shamir–Adleman; MIK, Manajemen Informasi Kesehatan; RM, Rekam Medis.</p>
@@ -281,6 +291,59 @@ sim('sim4',async()=>{
  {t:'Penerima menghitung hash dokumen yang diterima',d:'Penerima membuat hash dari dokumen yang sampai kepadanya, tanpa mempercayai pengirim.',v:'Hash diterima: '+h2},
  {t:'Buka tanda tangan dengan kunci publik',d:'Kunci publik membuka tanda tangan untuk mendapat hash asli dari penanda tangan, lalu dibandingkan dengan hash dokumen yang diterima.',v:'Hash dari tanda tangan : '+h1+'\nHash dokumen diterima  : '+h2+'\n\n'+(h1===h2?'Sama':'BERBEDA'),an:async el=>{const C=mk(el,'',[...h2]);for(let j=0;j<64&&el.isConnected;j++){C[j].classList.add(h1[j]===h2[j]?'g':'r');await wait(40)}}},
  {t:'Kesimpulan verifikasi',d:ok?'Hash cocok, maka dokumen utuh dan benar berasal dari pemilik kunci privat.':'Hash tidak cocok, maka dokumen berubah setelah ditandatangani atau tanda tangannya bukan dari pemilik kunci.',v:ok?'VALID':'TIDAK VALID'}];});
+// Simulasi serangan
+const run=(id,fn)=>$(id).addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{await fn($(id+'o'),$(id+'b'))}catch(err){msg(id+'m',noCrypto,'bad')}b.disabled=false});
+const sc=t=>[...t.toUpperCase()].reduce((s,c)=>s+(({A:20,N:10,I:9,E:8,U:6,T:5,R:5,K:5,M:4,D:4,S:4})[c]||(/[A-Z]/.test(c)?1:0)),0);
+const pad4=n=>String(n).padStart(4,'0');
+run('x1',async o=>{
+ const pt='pasien dengan hipertensi dirawat di ruang melati dan diberi obat teratur',k=1+Math.floor(Math.random()*25),ct=cz(pt,k);
+ o.textContent='Ciphertext yang disadap:\n'+ct+'\n\n';msg('x1m','Penyerang mencoba kunci 1 sampai 25...','');
+ let best=0,bi=0;
+ for(let i=1;i<=25;i++){const t=cz(ct,-i),s=sc(t);if(s>best){best=s;bi=i}
+  o.textContent+='Kunci '+String(i).padStart(2,' ')+' '+'█'.repeat(Math.round(s/20))+' '+s+'  '+t+'\n';await wait(RM.matches?0:150)}
+ msg('x1m','Skor tertinggi pada kunci '+bi+(bi===k?' (benar). ':' (kunci asli '+k+'). ')+'Teks terbuka hanya dalam 25 percobaan tanpa tahu kuncinya: sandi Caesar tidak aman.','bad')});
+run('x2',async(o,bar)=>{
+ const iv=crypto.getRandomValues(new Uint8Array(12)),secret=Math.floor(Math.random()*4096);
+ const mkKey=n=>{const b=new Uint8Array(32);b[30]=n>>8;b[31]=n&255;return crypto.subtle.importKey('raw',b,'AES-GCM',false,['encrypt','decrypt'])};
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await mkKey(secret),enc.encode('Diagnosis: Hipertensi')));
+ o.textContent='Serangan A: tebak semua kunci 12 bit (4096 kemungkinan)\n';msg('x2m','Mencoba kunci...','');
+ const t0=performance.now();let n=0,f=-1,key;
+ for(let g=0;g<4096&&f<0;g++){n++;const kk=await mkKey(g);try{await crypto.subtle.decrypt({name:'AES-GCM',iv},kk,ct);f=g;key=kk}catch(e){}
+  if(g%64===0)bar.style.width=(g/40.96)+'%'}
+ bar.style.width='100%';const dt=Math.max(1,performance.now()-t0),rate=n/dt*1000;
+ o.textContent+='Kunci ditemukan setelah '+n+' percobaan ('+Math.round(dt)+' ms, sekitar '+Math.round(rate)+' kunci/detik).\n';
+ const yrs=255*Math.log10(2)-Math.log10(rate)-Math.log10(31557600);
+ o.textContent+='\nBila kuncinya 256 bit: rata-rata 2^255 percobaan, sekitar 10^'+Math.round(yrs)+' tahun pada kecepatan ini (umur alam semesta sekitar 1,4×10^10 tahun).\n';
+ const bad=ct.slice();bad[0]^=1;let r;try{await crypto.subtle.decrypt({name:'AES-GCM',iv},key,bad);r='lolos'}catch(e){r='DITOLAK oleh tag GCM'}
+ o.textContent+='\nSerangan B: penyerang mengubah 1 bit ciphertext → '+r+'.';
+ msg('x2m','Kunci pendek jebol dalam hitungan detik, kunci 256 bit tidak realistis ditebak, dan perubahan data terdeteksi.','ok')});
+run('x3',async(o,bar)=>{
+ const secret='RM-'+pad4(Math.floor(Math.random()*10000)),target=hex(await dg('SHA-256',secret));
+ o.textContent='Hash yang bocor dari basis data:\n'+target+'\n\nPenyerang mencoba RM-0000 sampai RM-9999 dan membandingkan hash-nya...';msg('x3m','Menebak...','');
+ let g=0,found=null;
+ for(;g<10000&&!found;g++){const c='RM-'+pad4(g);if(hex(await dg('SHA-256',c))===target)found=c;if(g%200===0)bar.style.width=(g/100)+'%'}
+ bar.style.width='100%';
+ const s1=hex(crypto.getRandomValues(new Uint8Array(8))),s2=hex(crypto.getRandomValues(new Uint8Array(8)));
+ o.textContent+='\n\nDitemukan: '+found+' setelah '+g+' percobaan.\n\nPertahanan: salt acak membuat hash berbeda untuk isi yang sama, sehingga tabel hash yang disiapkan sebelumnya tidak berguna:\nsalt '+s1+' → '+hex(await dg('SHA-256',s1+secret)).slice(0,32)+'...\nsalt '+s2+' → '+hex(await dg('SHA-256',s2+secret)).slice(0,32)+'...';
+ msg('x3m','Hash tidak bisa dibalik, tetapi masukan yang mudah ditebak tetap jebol. Gunakan salt dan hash lambat (PBKDF2, bcrypt, Argon2).','bad')});
+run('x4',async(o,bar)=>{
+ const seen=new Map();let i=0,hit=null;msg('x4m','Mencari dua dokumen dengan hash awal yang sama...','');
+ o.textContent='Hash dipotong menjadi 24 bit (6 karakter hex). Penyerang membuat surat-0, surat-1, ... dan mencatat hash-nya.\n';
+ while(!hit){const t='surat-'+i++,h=hex(await dg('SHA-256',t)).slice(0,6);if(seen.has(h))hit=[seen.get(h),t,h];else seen.set(h,t);if(i%250===0)bar.style.width=Math.min(100,i/50)+'%'}
+ bar.style.width='100%';
+ o.textContent+='\nTabrakan ditemukan setelah '+i+' dokumen (perkiraan teori sekitar 4096):\n'+hit[0]+' → '+hit[2]+'...\n'+hit[1]+' → '+hit[2]+'...\n\nDua dokumen berbeda berhash sama, sehingga tanda tangan satu dokumen bisa dipakai untuk yang lain. Untuk SHA-256 penuh (256 bit) diperlukan sekitar 2^128 percobaan, mustahil dilakukan.';
+ msg('x4m','Hash pendek rentan tabrakan (paradoks ulang tahun). Karena itu dipakai SHA-256 penuh, bukan potongan pendek.','bad')});
+run('x5',async o=>{
+ if(!KP)KP=await crypto.subtle.generateKey({name:alg,modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['sign','verify']);
+ o.textContent='';msg('x5m','Penyerang beraksi...','');
+ const doc='Resep: Amoksisilin 500 mg, 3x sehari',fake='Resep: Amoksisilin 5000 mg, 3x sehari';
+ const sig=new Uint8Array(await crypto.subtle.sign(alg,KP.privateKey,enc.encode(doc)));
+ const atk=await crypto.subtle.generateKey({name:alg,modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['sign','verify']);
+ const sig2=new Uint8Array(await crypto.subtle.sign(alg,atk.privateKey,enc.encode(fake)));
+ const tries=[['Pembanding: dokumen asli + tanda tangan asli',doc,sig],['Dosis diubah 500 → 5000, tanda tangan lama dipakai ulang',fake,sig],['Dokumen palsu ditandatangani kunci milik penyerang',fake,sig2],['Tanda tangan acak (tebakan buta)',fake,crypto.getRandomValues(new Uint8Array(256))]];
+ for(const [n,d,s] of tries){let ok=false;try{ok=await crypto.subtle.verify(alg,KP.publicKey,s,enc.encode(d))}catch(e){}
+  o.textContent+=(ok?'✔ VALID    ':'✘ DITOLAK  ')+n+'\n';await wait(RM.matches?0:700)}
+ msg('x5m','Hanya dokumen asli yang lolos. Tanpa kunci privat, tanda tangan tidak bisa dipalsukan. Celahnya ada di kepercayaan: penerima harus yakin kunci publik itu benar milik penanda tangan (sertifikat digital).','ok')});
 </script>
 </body>
 </html>
